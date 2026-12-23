@@ -8,6 +8,7 @@ import CommandPalette from "./components/CommandPalette.js";
 import AuthStatus from "./components/AuthStatus.js";
 import Logo from "./components/Logo.js";
 import { SITE_URL, SITE_NAME, DEFAULT_DESCRIPTION, pageMetadata } from "@/lib/seo.js";
+import { getSession, backendConfigured } from "@/lib/server-data.js";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -31,7 +32,8 @@ export const viewport = { width: "device-width", initialScale: 1, themeColor: "#
 const NAV = [["Desk", "/dashboard"], ["Pipeline", "/pipeline"], ["Calendar", "/calendar"], ["Money", "/money"],
   ["Pricing", "/pricing"], ["Audience", "/audience"], ["Media kit", "/media-kit"]];
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const session = await getSession();
   return (
     <html lang="en">
       <body>
@@ -41,7 +43,7 @@ export default function RootLayout({ children }) {
             <Link href="/" className="brand" aria-label="PartnerProof home"><Logo /></Link>
             <div className="topbar-actions">
               <CommandPalette />
-              <AuthStatus />
+              <AuthStatus initialEmail={session?.user?.email || null} backendConfigured={backendConfigured()} />
               <Link href="/placements/new" className="nav-cta">New placement</Link>
             </div>
           </div>

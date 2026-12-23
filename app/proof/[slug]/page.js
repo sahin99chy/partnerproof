@@ -27,6 +27,7 @@ export default async function ProofPage({ params }) {
   const deliverables = deliverableState(p).filter((d) => !["invoiceSent", "paymentReceived", "renewalAsked"].includes(d.key));
   const nextSlot = nextAvailableSlot(all, p.slotType);
   const verified = c?.httpStatus === 200 && c.sponsorFound;
+  const booked = p.status === "booked" || p.publishDate > new Date().toISOString().slice(0, 10);
   const ctaDraft = `Hi Sahin, the ${p.slotType} in "${p.issueTitle}" worked for us (${s ? `${num(s.opens)} opens, ${s.sponsorClicks} clicks` : "proof page received"}). We would like to book the next ${p.slotType}${nextSlot ? `, week of ${nextSlot.weekLabel}` : ""}. Please hold it and send the invoice.`;
   return (
     <>
@@ -36,7 +37,7 @@ export default async function ProofPage({ params }) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
           <div>
             <h1 style={{ marginBottom: 6 }}>{p.sponsorName}</h1>
-            <p className="lede" style={{ margin: 0 }}>{p.slotType} in &ldquo;{p.issueTitle}&rdquo;, published {fmtDate(p.publishDate)}.</p>
+            <p className="lede" style={{ margin: 0 }}>{p.slotType} in &ldquo;{p.issueTitle}&rdquo;, {booked ? <>booked for {fmtDate(p.publishDate)}, not published yet</> : <>published {fmtDate(p.publishDate)}</>}.</p>
           </div>
           {verified && <span className="verified-stamp">Link verified</span>}
         </div>
@@ -49,6 +50,7 @@ export default async function ProofPage({ params }) {
             ? <>Your placement reached <b>{num(s.opens)} readers</b> who opened the issue ({pct(s.openRate)} of {num(s.recipients)} recipients) and sent <b>{s.sponsorClicks} clicks</b> to your destination
               {perf?.costPerClick ? <>, about <b>${perf.costPerClick.toFixed(2)} per click</b></> : null}.
               {verified ? " The live page was fetched and verified with your name and destination link on it." : ""}</>
+            : booked ? <>Your placement is booked for {fmtDate(p.publishDate)} and has not published yet. This page is your booking record; verified link checks and audience results will appear here after publication.</>
             : <>Your placement is live at the link below. Audience results will appear here once recorded, labelled with their source.</>}
         </p>
         <p className="muted small" style={{ marginBottom: 0 }}>Audience numbers are self-reported by the operator with source noted. Link verification is recorded independently below.</p>
@@ -78,7 +80,7 @@ export default async function ProofPage({ params }) {
             </dl>
           ) : <p className="muted">Link check not run yet. It will appear here with timestamp and content hash.</p>}
           <p className="small muted" style={{ marginBottom: 0 }}>
-            Live issue: <a href={p.liveUrl} target="_blank" rel="noreferrer">{p.liveUrl}</a><br />
+            {booked ? "Planned issue:" : "Live issue:"} <a href={p.liveUrl} target="_blank" rel="noreferrer">{p.liveUrl}</a><br />
             Your destination: <a href={p.destinationUrl} target="_blank" rel="noreferrer">{p.destinationUrl}</a>
             {p.showPrice && <><br />Agreed price: <b>{money(p.priceCents, p.currency)}</b> · {PAYMENT_LABELS[p.paymentStatus]}</>}
           </p>

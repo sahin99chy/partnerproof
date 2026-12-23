@@ -123,6 +123,23 @@ await page.waitForURL(/\/placements\/p-/);
 check("create placement form", (await page.locator("h1").innerText()).includes("E2E Sponsor"));
 const detailUrl = page.url();
 
+// Newly created placement proof is public immediately (fresh signed-out context)
+const proofHref = await page.getByRole("link", { name: "Public proof page" }).getAttribute("href");
+const publicCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const publicPage = await publicCtx.newPage();
+const proofResp = await publicPage.goto(base + proofHref);
+check("create -> public proof signed out 200", proofResp.status() === 200 && (await publicPage.locator("body").innerText()).includes("E2E Sponsor"), proofHref);
+// Booked/future placement proof also public with honest not-published state
+const booked = await page.evaluate(async () => {
+  const r = await fetch("/api/placements", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sponsorName: "Booked Sponsor", issueTitle: "Future issue", slotType: "Mid placement", publishDate: "2027-02-01", status: "booked", price: 50, liveUrl: "https://example.com/future", destinationUrl: "https://example.com/booked", paymentStatus: "unpaid" }) });
+  return { status: r.status, body: await r.json() };
+});
+const bookedResp = await publicPage.goto(base + "/proof/" + booked.body.placement.publicSlug);
+const bookedText = await publicPage.locator("body").innerText();
+check("booked placement public proof honest state", booked.status === 201 && bookedResp.status() === 200 && bookedText.includes("not published yet"), booked.body.placement.publicSlug);
+await publicCtx.close();
+check("header auth state present (demo locally, server session in production)", await page.locator("header .auth-status, header .ghost-cta, header .small.muted").count() >= 1);
+
 // Deliverables toggle
 await page.getByLabel(/Sponsor copy received/).click();
 await page.waitForFunction(() => document.body.innerText.includes("marked done"));
@@ -154,7 +171,8 @@ await page.locator("#f-sponsorClicks").fill("64");
 await page.getByRole("button", { name: "Save stats snapshot" }).click();
 await page.waitForFunction(() => document.body.innerText.includes("Stats snapshot recorded"));
 check("stats snapshot save", true);
-check("performance intelligence", /cost per click/i.test(await page.locator("body").innerText()) && (await bodyHas(page, "Sponsor ROI estimate")));
+await page.waitForFunction(() => /cost per click/i.test(document.body.innerText) && document.body.innerText.includes("Sponsor ROI estimate"));
+check("performance intelligence", true);
 check("pricing verdict on detail", await bodyHas(page, "Suggested for this audience"));
 await page.getByLabel(/Assumed value per sponsor click/).fill("5");
 check("ROI slider responds", await bodyHas(page, "$5"));
