@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata = privateMetadata("Sponsor operations desk", "/dashboard");
 
 export default async function Dashboard() {
-  const { db } = await loadWorkspace({ protected: true, next: "/dashboard" });
+  const { db, syncStatus } = await loadWorkspace({ protected: true, next: "/dashboard" });
   const placements = sortPlacements(db);
   const summary = moneySummary(placements);
   const clash = conflicts(placements);
@@ -33,6 +33,12 @@ export default async function Dashboard() {
       <h1>Good morning. Here is the sponsor week.</h1>
       <p className="lede">{attention.length} things need attention, {money(summary.outstandingCents)} is outstanding, and {summary.forecast30Count} placements publish in the next 30 days worth {money(summary.forecast30Cents)}.</p>
 
+      {syncStatus && !syncStatus.ok && (
+        <div className="alert-box" role="alert">
+          <b>Public proof sync failed.</b>{" "}
+          {syncStatus.failures.join(". ")}. Open the placement and use Sync public proof to retry; the error above is the backend reason.
+        </div>
+      )}
       {clash.length > 0 && (
         <div className="alert-box" role="alert">
           <b>Slot conflict.</b>{" "}

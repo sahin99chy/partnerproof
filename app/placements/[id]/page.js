@@ -20,6 +20,7 @@ export default function PlacementDetail({ params }) {
   const [busy, setBusy] = useState("");
   const [clickValue, setClickValue] = useState(3);
   const [settings, setSettings] = useState(null);
+  const [sync, setSync] = useState(null);
   useEffect(() => { fetch("/api/settings").then(r=>r.json()).then(d=>setSettings(d.settings)).catch(()=>{}); }, []);
 
   useEffect(() => { params.then(({ id }) => setId(id)); }, [params]);
@@ -27,7 +28,8 @@ export default function PlacementDetail({ params }) {
   async function load() {
     const [res, listRes] = await Promise.all([fetch(`/api/placements/${id}`), fetch("/api/placements")]);
     const json = await res.json().catch(() => ({}));
-    if (res.ok) setP(json.placement); else setError(json.error || "Not found");
+    if (res.ok) { setP(json.placement); if (json.publicSync) setSync(json.publicSync); }
+    else setError(json.error || "Not found");
     if (listRes.ok) setAll((await listRes.json()).placements || []);
   }
   async function act(name, fn) {
@@ -132,6 +134,20 @@ export default function PlacementDetail({ params }) {
           <p style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 0 }}>
             <button className="btn btn-secondary btn-small" onClick={async () => { try { await navigator.clipboard.writeText(proofUrl); } catch {} setMsg("Proof link copied."); }}>Copy proof link</button>
             <Link className="btn btn-secondary btn-small" href={`/proof/${p.publicSlug}`}>Open proof page</Link>
+            <button className="btn btn-secondary btn-small" disabled={busy === "sync"} onClick={() => act("sync", async () => {
+              const res = await fetch(`/api/placements/${id}/sync-proof`, { method: "POST" });
+              const json = await res.json().catch(() => ({}));
+              if (json.sync) setSync(json.sync);
+              if (!res.ok || !json.sync?.ok) throw new Error(`Public proof sync failed: ${json.sync?.error || json.error || res.status}`);
+              setMsg("Public proof synced and verified. Sponsors can open it signed out.");
+            })}>{busy === "sync" ? "Syncing..." : "Sync public proof"}</button>
+          </p>
+          <p className="small" role="status" style={{ marginBottom: 0 }}>
+            {sync
+              ? sync.ok
+                ? <span>Public proof status: <b>synced{sync.verified ? " and verified signed out" : ""}</b> ({sync.status}).</span>
+                : <span className="error-inline">Public proof status: sync failed. {sync.error}</span>
+              : <span className="muted">Public proof status: checking on load. Use Sync public proof to force a refresh.</span>}
           </p>
           <form style={{ marginTop: 16 }} onSubmit={(e) => {
             e.preventDefault();

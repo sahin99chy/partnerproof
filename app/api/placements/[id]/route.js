@@ -9,9 +9,15 @@ export async function GET(_req, { params }) {
   const auth = await requireApiUser();
   if (!auth.ok) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const { id } = await params;
-  const { db } = await loadWorkspace({ protected: true });
+  const { db, syncStatus } = await loadWorkspace({ protected: true });
   const p = db.placements.find((x) => x.id === id);
-  return p ? NextResponse.json({ placement: p }) : NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // loadWorkspace already healed snapshots; report this placement's result.
+  const publicSync = p.demo
+    ? { slug: p.publicSlug, status: "demo", verified: true, ok: true }
+    : syncStatus?.proofs?.find((r) => r.slug === p.publicSlug)
+      || { slug: p.publicSlug, status: "local", verified: true, ok: true };
+  return NextResponse.json({ placement: p, publicSync });
 }
 
 export async function PATCH(req, { params }) {

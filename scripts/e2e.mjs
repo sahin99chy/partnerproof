@@ -154,10 +154,14 @@ await page.getByRole("button", { name: "Save details" }).click();
 await page.waitForFunction(() => document.body.innerText.includes("Placement details saved"));
 check("deal facts save", true);
 
-// Copy proof link + link check history
+// Copy proof link + explicit public proof sync + link check history
 await page.getByRole("button", { name: "Copy proof link" }).click();
 await page.waitForFunction(() => document.body.innerText.includes("Proof link copied"));
 check("copy proof link", true);
+check("public proof status shown on detail load", await bodyHas(page, "Public proof status:"));
+await page.getByRole("button", { name: "Sync public proof" }).click();
+await page.waitForFunction(() => document.body.innerText.includes("Public proof synced and verified"));
+check("sync public proof button verifies", await bodyHas(page, "synced and verified signed out"));
 await page.getByRole("button", { name: "Run link check" }).click();
 await page.waitForFunction(() => document.body.innerText.includes("Link check recorded"), null, { timeout: 15000 });
 await page.waitForFunction(() => document.body.innerText.includes("1 check in history"));
