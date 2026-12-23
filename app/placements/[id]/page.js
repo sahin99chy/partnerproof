@@ -32,9 +32,9 @@ export default function PlacementDetail({ params }) {
     else setError(json.error || "Not found");
     if (listRes.ok) setAll((await listRes.json()).placements || []);
   }
-  async function act(name, fn) {
+  async function act(name, fn, reload = true) {
     setBusy(name); setError(""); setMsg("");
-    try { await fn(); await load(); } catch (e) { setError(String(e.message || e)); }
+    try { await fn(); if (reload) await load(); } catch (e) { setError(String(e.message || e)); }
     setBusy("");
   }
   async function patch(body, successMsg) {
@@ -140,7 +140,7 @@ export default function PlacementDetail({ params }) {
               if (json.sync) setSync(json.sync);
               if (!res.ok || !json.sync?.ok) throw new Error(`Public proof sync failed: ${json.sync?.error || json.error || res.status}`);
               setMsg("Public proof synced and verified. Sponsors can open it signed out.");
-            })}>{busy === "sync" ? "Syncing..." : "Sync public proof"}</button>
+            }, false)}>{busy === "sync" ? "Syncing..." : "Sync public proof"}</button>
           </p>
           <p className="small" role="status" style={{ marginBottom: 0 }}>
             {sync
