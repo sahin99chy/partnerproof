@@ -1,17 +1,25 @@
 import { NextResponse } from "next/server";
-import { getPlacement, updatePlacement } from "@/lib/store.js";
+import { loadWorkspace, mutateWorkspace, requireApiUser } from "@/lib/server-data.js";
+import { normalize } from "@/lib/workspace.js";
+export const dynamic = "force-dynamic";
 
 const DELIVERABLE_KEYS = ["copyReceived","bannerReceived","utmLink","published","proofSent","invoiceSent","paymentReceived","renewalAsked"];
 
 export async function GET(_req, { params }) {
+  const auth = await requireApiUser();
+  if (!auth.ok) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const { id } = await params;
-  const p = getPlacement(id);
+  const { db } = await loadWorkspace({ protected: true });
+  const p = db.placements.find((x) => x.id === id);
   return p ? NextResponse.json({ placement: p }) : NextResponse.json({ error: "Not found" }, { status: 404 });
 }
 
 export async function PATCH(req, { params }) {
+  const auth = await requireApiUser();
+  if (!auth.ok) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const { id } = await params;
-  const existing = getPlacement(id);
+  const { db: before } = await loadWorkspace({ protected: true });
+  const existing = before.placements.find((x) => x.id === id);
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));
   const patch = {};
@@ -34,6 +42,7 @@ export async function PATCH(req, { params }) {
     if (body.deliverable === "invoiceSent" && body.done && existing.paymentStatus === "unpaid") patch.paymentStatus = "invoice_sent";
     if (body.deliverable === "published" && body.done) patch.status = "published";
   }
-  const p = updatePlacement(id, patch);
+  const { result: p } = await mutateWorkspace((db) => { const x = db.placements.find((y) => y.id === id);
+    if (!x) return null; Object.assign(x, patch); normalize(x); return x; });
   return NextResponse.json({ placement: p });
 }

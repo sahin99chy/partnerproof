@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { listPlacements } from "@/lib/store.js";
+import { loadWorkspace } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
 import { money, fmtDate, daysUntil } from "@/lib/format.js";
 import { inventoryCalendar, conflicts, riskFlags } from "@/lib/insights.js";
 
@@ -7,8 +8,9 @@ import { privateMetadata } from "@/lib/seo.js";
 export const dynamic = "force-dynamic";
 export const metadata = privateMetadata("Sponsor slot calendar", "/calendar");
 
-export default function CalendarPage() {
-  const placements = listPlacements();
+export default async function CalendarPage() {
+  const { db } = await loadWorkspace({ protected: true, next: "/calendar" });
+  const placements = sortPlacements(db);
   const cal = inventoryCalendar(placements, new Date(), 6);
   const clash = conflicts(placements);
   const upcoming = placements

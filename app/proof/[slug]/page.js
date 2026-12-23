@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getBySlug, listPlacements } from "@/lib/store.js";
+import { loadPublicProof } from "@/lib/server-data.js";
 import { money, num, pct, fmtDate, fmtDateTime, derivedStats, PAYMENT_LABELS } from "@/lib/format.js";
 import { deliverableState, benchmarks, performance, nextAvailableSlot } from "@/lib/insights.js";
 import CopyButton from "@/app/components/CopyButton.js";
@@ -16,9 +16,10 @@ export async function generateMetadata({ params }) {
 
 export default async function ProofPage({ params }) {
   const { slug } = await params;
-  const p = getBySlug(slug);
-  if (!p) notFound();
-  const all = listPlacements();
+  const snap = await loadPublicProof(slug);
+  if (!snap) notFound();
+  const p = snap.placement;
+  const all = snap.all;
   const s = derivedStats(p);
   const perf = performance(p);
   const bench = benchmarks(all, p.id);

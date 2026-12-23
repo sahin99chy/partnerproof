@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { listPlacements } from "@/lib/store.js";
+import { loadWorkspace } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
 import { money, num, pct, derivedStats, fmtDate } from "@/lib/format.js";
 import { moneySummary, conflicts, riskFlags, benchmarks } from "@/lib/insights.js";
 import { testimonials } from "@/lib/v3.js";
@@ -26,8 +27,9 @@ const structuredData = {
 
 export const metadata = pageMetadata({ path: "/" });
 
-export default function Home() {
-  const placements = listPlacements();
+export default async function Home() {
+  const { db } = await loadWorkspace({ protected: false, next: "/" });
+  const placements = sortPlacements(db);
   const demo = placements.find((p) => p.id === "demo-northwind") || placements[0];
   const s = derivedStats(demo);
   const summary = moneySummary(placements);

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { listPlacements, getSettings, listBookings } from "@/lib/store.js";
+import { loadWorkspace } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
 import { audienceInsights, testimonials } from "@/lib/v3.js";
 import { money, num, pct, fmtDate, SLOT_TYPES } from "@/lib/format.js";
 import { ReserveForm } from "../components/V3Tools.js";
@@ -12,9 +13,10 @@ function nextDates(n = 4) {
   while (out.length < n) { d.setDate(d.getDate() + 1); if ([2, 4, 6].includes(d.getDay())) out.push(d.toISOString().slice(0, 10)); }
   return out;
 }
-export default function MediaKit() {
-  const placements = listPlacements(); const s = getSettings(); const a = audienceInsights(placements);
-  const quotes = testimonials(placements); const bookings = listBookings();
+export default async function MediaKit() {
+  const { db } = await loadWorkspace({ protected: false, next: "/media-kit" });
+  const placements = sortPlacements(db); const s = db.settings; const a = audienceInsights(placements);
+  const quotes = testimonials(placements); const bookings = db.bookings;
   const slots = nextDates().flatMap((date) => SLOT_TYPES.map((slotType) => ({
     date, slotType,
     taken: placements.some((p) => p.publishDate === date && p.slotType === slotType)

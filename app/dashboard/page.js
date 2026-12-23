@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { listPlacements, getSettings, listProspects } from "@/lib/store.js";
+import { loadWorkspace } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
 import { money, fmtDate, daysUntil, pct } from "@/lib/format.js";
 import { moneySummary, conflicts, riskFlags, benchmarks, inventoryCalendar } from "@/lib/insights.js";
 import PlacementExplorer from "@/app/components/PlacementExplorer.js";
@@ -9,8 +10,9 @@ import { privateMetadata } from "@/lib/seo.js";
 export const dynamic = "force-dynamic";
 export const metadata = privateMetadata("Sponsor operations desk", "/dashboard");
 
-export default function Dashboard() {
-  const placements = listPlacements();
+export default async function Dashboard() {
+  const { db } = await loadWorkspace({ protected: true, next: "/dashboard" });
+  const placements = sortPlacements(db);
   const summary = moneySummary(placements);
   const clash = conflicts(placements);
   const bench = benchmarks(placements);
@@ -22,7 +24,7 @@ export default function Dashboard() {
     .filter((p) => p.followUpDate)
     .sort((a, b) => a.followUpDate.localeCompare(b.followUpDate))
     .slice(0, 5);
-  const settings = getSettings(); const prospects = listProspects();
+  const settings = db.settings; const prospects = db.prospects;
   const maxClicks = Math.max(1, ...(bench?.rows.map((r) => r.clicks) || [1]));
 
   return (

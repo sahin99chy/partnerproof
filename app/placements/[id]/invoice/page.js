@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPlacement, getSettings } from "@/lib/store.js";
+import { loadWorkspace } from "@/lib/server-data.js";
 import { invoiceFor, paymentRequest } from "@/lib/v3.js";
 import { moneyExact, fmtDate, PAYMENT_LABELS } from "@/lib/format.js";
 import CopyButton from "../../../components/CopyButton.js";
@@ -10,8 +10,9 @@ export const dynamic = "force-dynamic";
 export const metadata = privateMetadata("Sponsor invoice", "/placements");
 export default async function Invoice({ params }) {
   const { id } = await params;
-  const p = getPlacement(id); if (!p) notFound();
-  const s = getSettings(); const inv = invoiceFor(p, s);
+  const { db } = await loadWorkspace({ protected: true, next: "/dashboard" });
+  const p = db.placements.find((x) => x.id === id); if (!p) notFound();
+  const s = db.settings; const inv = invoiceFor(p, s);
   return (<div className="invoice-sheet">
     <div className="btn-row no-print" style={{ justifyContent: "space-between" }}>
       <Link href={`/placements/${p.id}`}>Back to placement</Link>

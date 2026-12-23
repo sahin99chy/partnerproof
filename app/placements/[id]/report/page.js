@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getPlacement } from "@/lib/store.js";
+import { loadWorkspace } from "@/lib/server-data.js";
 import { money, fmtDate, fmtDateTime, derivedStats, PAYMENT_LABELS } from "@/lib/format.js";
 import { deliverableState, evidenceTimeline, performance } from "@/lib/insights.js";
 import CopyButton from "@/app/components/CopyButton.js";
@@ -13,7 +13,8 @@ export const metadata = privateMetadata("Placement evidence report", "/placement
 // Print-ready dispute report: every fact, dated, on one clean page.
 export default async function ReportPage({ params }) {
   const { id } = await params;
-  const p = getPlacement(id);
+  const { db } = await loadWorkspace({ protected: true, next: "/dashboard" });
+  const p = db.placements.find((x) => x.id === id);
   if (!p) notFound();
   const s = derivedStats(p);
   const perf = performance(p);

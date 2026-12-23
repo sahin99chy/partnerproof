@@ -1,11 +1,13 @@
-import { listPlacements, getSettings } from "@/lib/store.js";
 import { audienceInsights } from "@/lib/v3.js";
+import { loadWorkspace } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
 import { num, pct, fmtDate } from "@/lib/format.js";
 import { pageMetadata } from "@/lib/seo.js";
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({ title: "Newsletter audience quality", description: "Audience growth, open-rate trend, slot and category performance for sponsors evaluating a newsletter placement.", path: "/audience" });
-export default function Audience() {
-  const a = audienceInsights(listPlacements()); const s = getSettings();
+export default async function Audience() {
+  const { db } = await loadWorkspace({ protected: false, next: "/audience" });
+  const a = audienceInsights(sortPlacements(db)); const s = db.settings;
   const maxR = Math.max(...a.trend.map((t) => t.recipients), 1);
   return (<>
     <p className="eyebrow">Audience quality</p>

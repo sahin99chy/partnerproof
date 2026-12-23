@@ -67,11 +67,13 @@ npm run start # then, in another shell:
 node scripts/e2e.mjs  # 131 end-to-end control checks + screenshots
 ```
 
-Local step uses a seeded store with best-effort JSON persistence in
-`data/db.json` (gitignored, versioned, v1 records backfilled). The deploy
-step replaces it with the Amplify backend Postgres database and Amplify
-auth, one backend only, no S3, Bedrock, Route 53, or other separately
-billed services.
+Production uses the Amplify Gen3 backend: Postgres workspace document
+(one JSONB row per operator, RLS own-row), email/password auth, public
+proof/link snapshots, anon booking inserts. Amplify injects
+`AMPLIFY_BACKEND_URL` + `AMPLIFY_BACKEND_PUBLISHABLE_KEY` (public key, RLS
+enforces; no secret key). Local dev without those env vars falls back to
+seeded JSON in `data/db.json`. See `docs/backend-setup.md`. One backend
+only, no S3, Bedrock, Route 53, or other separately billed services.
 
 ## Cost target
 

@@ -1,11 +1,13 @@
-import { listProspects, getSettings } from "@/lib/store.js";
 import { money } from "@/lib/format.js";
+import { loadWorkspace } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
 import PipelineBoard from "../components/PipelineBoard.js";
 import { privateMetadata } from "@/lib/seo.js";
 export const dynamic = "force-dynamic";
 export const metadata = privateMetadata("Sponsor pipeline CRM", "/pipeline");
-export default function Pipeline() {
-  const prospects = listProspects(); const settings = getSettings();
+export default async function Pipeline() {
+  const { db } = await loadWorkspace({ protected: true, next: "/pipeline" });
+  const prospects = db.prospects; const settings = db.settings;
   const open = prospects.filter((p) => !["lost", "paid"].includes(p.stage));
   return (<>
     <p className="eyebrow">Sponsor CRM</p>

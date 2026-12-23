@@ -5,6 +5,7 @@ import "@fontsource/ibm-plex-mono/600.css";
 import "./globals.css";
 import Link from "next/link";
 import CommandPalette from "./components/CommandPalette.js";
+import AuthStatus from "./components/AuthStatus.js";
 import Logo from "./components/Logo.js";
 import { SITE_URL, SITE_NAME, DEFAULT_DESCRIPTION, pageMetadata } from "@/lib/seo.js";
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }) {
             <Link href="/" className="brand" aria-label="PartnerProof home"><Logo /></Link>
             <div className="topbar-actions">
               <CommandPalette />
+              <AuthStatus />
               <Link href="/placements/new" className="nav-cta">New placement</Link>
             </div>
           </div>

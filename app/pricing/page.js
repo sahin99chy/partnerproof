@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { listPlacements } from "@/lib/store.js";
+import { loadWorkspace } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
 import { money, pct } from "@/lib/format.js";
 import { benchmarks, pricingHelper } from "@/lib/insights.js";
 import PricingHelper from "@/app/components/PricingHelper.js";
@@ -8,8 +9,9 @@ import { pageMetadata } from "@/lib/seo.js";
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({ title: "Newsletter sponsor pricing calculator", description: "Price a newsletter sponsor placement from recipients, open rate, click rate and slot position, with a suggested range and the reasoning shown.", path: "/pricing" });
 
-export default function PricingPage() {
-  const placements = listPlacements();
+export default async function PricingPage() {
+  const { db } = await loadWorkspace({ protected: false, next: "/pricing" });
+  const placements = sortPlacements(db);
   const bench = benchmarks(placements);
   const defaults = bench
     ? { recipients: Math.round(bench.recipients), openRate: Math.round(bench.openRate * 10) / 10, clickRate: Math.round(bench.clickRate * 10) / 10, currentPrice: 50 }

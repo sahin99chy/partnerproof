@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
-import { getPlacement } from "@/lib/store.js";
+import { loadWorkspace, requireApiUser } from "@/lib/server-data.js";
+import { sortPlacements } from "@/lib/workspace.js";
+export const dynamic = "force-dynamic";
 import { evidenceReportMarkdown } from "@/lib/report.js";
 
 // Dispute-ready export: Markdown report or raw JSON evidence bundle.
 export async function GET(req, { params }) {
+  const auth = await requireApiUser();
+  if (!auth.ok) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const { id } = await params;
-  const p = getPlacement(id);
+  const { db } = await loadWorkspace({ protected: true });
+  const p = db.placements.find((x) => x.id === id);
   if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const format = new URL(req.url).searchParams.get("format") || "md";
   if (format === "json") {

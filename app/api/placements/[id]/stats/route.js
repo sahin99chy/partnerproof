@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
-import { getPlacement, updatePlacement } from "@/lib/store.js";
+import { loadWorkspace, mutateWorkspace, requireApiUser } from "@/lib/server-data.js";
+export const dynamic = "force-dynamic";
 
 export async function POST(req, { params }) {
+  const auth = await requireApiUser();
+  if (!auth.ok) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const { id } = await params;
-  const existing = getPlacement(id);
+  const { db } = await loadWorkspace({ protected: true });
+  const existing = db.placements.find((x) => x.id === id);
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));
   const nums = {};
@@ -16,6 +20,7 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: "opens cannot exceed recipients" }, { status: 400 });
   const stats = { ...nums, sourceLabel: String(body.sourceLabel || "Self-reported").slice(0, 120), recordedAt: new Date().toISOString() };
   // Every save is a snapshot in the evidence vault, latest wins on the proof page.
-  updatePlacement(id, { stats, statsHistory: [...(existing.statsHistory || []), stats] });
+  await mutateWorkspace((db2) => { const x = db2.placements.find((y) => y.id === id);
+    Object.assign(x, { stats, statsHistory: [...(x.statsHistory || []), stats] }); return x; });
   return NextResponse.json({ stats });
 }

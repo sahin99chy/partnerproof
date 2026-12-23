@@ -6,3 +6,6 @@ data/
 !.env.example
 *.log
 .DS_Store
+.amplify/
+.secrets/
+amplify.local.json
